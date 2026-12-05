@@ -1,11 +1,31 @@
-# Pico Control Center
+<p align="center">
+  <img src="docs/logo.svg" width="128" height="128" alt="Pico Control Center logo">
+</p>
 
-A lightweight, modern control center for **PICO 4 / PICO 4 Pro** headsets.
-Built with Kotlin, Jetpack Compose and Material 3. Release APK is about 1.8 MB.
+<h1 align="center">Pico Control Center</h1>
+
+<p align="center">
+  A lightweight, modern control center for <b>PICO 4 / PICO 4 Pro</b> headsets.<br>
+  Built with Kotlin, Jetpack Compose and Material 3. Release APK is about 1.8 MB.
+</p>
+
+<p align="center">
+  <img src="docs/screenshot-dashboard.jpg" width="820" alt="Dashboard, as seen in the headset">
+</p>
 
 One place to watch your headset and change the settings PICO OS hides or scatters: live system status,
 display and refresh rate, sleep behavior, in-VR overlays, hidden PICO menus, cooling, and a saved profile
 that is restored at every boot. Root (Magisk) is optional: it unlocks the full feature set.
+
+## Screenshots
+
+Captured in the headset on a rooted PICO 4 Pro.
+
+| Display & power | Tools |
+| --- | --- |
+| ![Display and power settings](docs/screenshot-display.jpg) | ![Tools and shortcuts](docs/screenshot-tools.jpg) |
+| **Settings** | **Fan** |
+| ![Settings with the startup profile](docs/screenshot-settings.jpg) | ![Fan curve](docs/screenshot-fan.jpg) |
 
 ## Features
 
