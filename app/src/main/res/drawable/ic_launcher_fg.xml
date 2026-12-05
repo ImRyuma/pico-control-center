@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Logo A: VR visor with two tuning sliders, inside the 66dp adaptive-icon safe zone. -->
+    <path android:strokeColor="#5EE6D0" android:strokeWidth="4.5" android:fillColor="#00000000"
+        android:pathData="M37,38h34a13,13 0,0 1,13 13v6a13,13 0,0 1,-13 13h-34a13,13 0,0 1,-13 -13v-6a13,13 0,0 1,13 -13z" />
+    <path android:strokeColor="#735EE6D0" android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M35,49.5H73M35,58.5H73" />
+    <path android:fillColor="#5EE6D0"
+        android:pathData="M62,49.5m-4.5,0a4.5,4.5 0,1 1,9 0a4.5,4.5 0,1 1,-9 0M45,58.5m-4.5,0a4.5,4.5 0,1 1,9 0a4.5,4.5 0,1 1,-9 0" />
+</vector>
