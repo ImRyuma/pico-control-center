@@ -86,20 +86,18 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.imryuma.picocontrolcenter.BuildConfig
-import com.imryuma.picocontrolcenter.MainViewModel
 import com.imryuma.picocontrolcenter.R
 import com.imryuma.picocontrolcenter.core.CurvePreset
 import com.imryuma.picocontrolcenter.core.Device
 import com.imryuma.picocontrolcenter.core.FAILSAFE_TRIGGER
 import com.imryuma.picocontrolcenter.core.FanMode
-import com.imryuma.picocontrolcenter.core.FanService
 import com.imryuma.picocontrolcenter.core.Locales
 import com.imryuma.picocontrolcenter.core.SavedItem
 import com.imryuma.picocontrolcenter.core.SavedKey
 import com.imryuma.picocontrolcenter.core.Status
 import kotlin.math.roundToInt
 
-private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
+internal enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
     DASHBOARD(R.string.nav_dashboard, Icons.Rounded.Dashboard),
     FAN(R.string.nav_fan, Icons.Rounded.Air),
     DISPLAY(R.string.nav_display, Icons.Rounded.LightMode),
@@ -108,8 +106,8 @@ private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
 }
 
 @Composable
-fun AppRoot(vm: MainViewModel, onLanguageChanged: () -> Unit) {
-    var tab by rememberSaveable { mutableStateOf(Tab.DASHBOARD) }
+internal fun AppRoot(vm: ControlCenter, onLanguageChanged: () -> Unit, startTab: Tab = Tab.DASHBOARD) {
+    var tab by rememberSaveable { mutableStateOf(startTab) }
     val status by vm.status.collectAsStateWithLifecycle()
 
     // Surface sets LocalContentColor, so untinted text is light on the dark background.
@@ -186,8 +184,8 @@ private fun fmtTemp(t: Float?) = t?.let { "${it.roundToInt()} °C" } ?: "—"
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Dashboard(vm: MainViewModel, s: Status) {
-    val fan by FanService.state.collectAsStateWithLifecycle()
+private fun Dashboard(vm: ControlCenter, s: Status) {
+    val fan by vm.fan.collectAsStateWithLifecycle()
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -212,7 +210,7 @@ private fun Dashboard(vm: MainViewModel, s: Status) {
         StatTile(Icons.Rounded.LightMode, stringResource(R.string.brightness), s.brightness?.let { "$it %" } ?: "—", modifier = tileMod)
         StatTile(Icons.Rounded.Visibility, stringResource(R.string.ipd), s.ipdMm?.let { "%.1f mm".format(it) } ?: "—", modifier = tileMod)
         StatTile(Icons.Rounded.Speed, stringResource(R.string.refresh_rate), s.refreshRate?.let { "$it Hz" } ?: "—", modifier = tileMod)
-        StatTile(Icons.Rounded.Memory, stringResource(R.string.mcu_fw), Device.mcuVersion ?: "—", modifier = tileMod)
+        StatTile(Icons.Rounded.Memory, stringResource(R.string.mcu_fw), vm.mcuVersion ?: "—", modifier = tileMod)
     }
 }
 
@@ -232,8 +230,8 @@ private fun curveLabel(c: CurvePreset) = when (c) {
 // ---------------------------------------------------------------- Fan
 
 @Composable
-private fun FanScreen(vm: MainViewModel, s: Status) {
-    val fan by FanService.state.collectAsStateWithLifecycle()
+private fun FanScreen(vm: ControlCenter, s: Status) {
+    val fan by vm.fan.collectAsStateWithLifecycle()
 
     PanelCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -411,15 +409,15 @@ private fun CurveChart(curve: CurvePreset, temp: Float?) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DisplayScreen(vm: MainViewModel, s: Status) {
+private fun DisplayScreen(vm: ControlCenter, s: Status) {
     val sys by vm.system.collectAsStateWithLifecycle()
-    var bri by remember { mutableFloatStateOf(-1f) }
+    var bri by remember { mutableFloatStateOf(s.brightness?.toFloat() ?: -1f) }
     LaunchedEffect(s.brightness) { if (bri < 0 && s.brightness != null) bri = s.brightness.toFloat() }
     var askReboot by remember { mutableStateOf(false) }
     var refreshChanged by rememberSaveable { mutableStateOf(false) }
 
     val ctx = LocalContext.current
-    val canBrightness = s.mcu || Settings.System.canWrite(ctx)
+    val canBrightness = s.mcu || vm.canWriteSettings()
     SectionTitle(stringResource(R.string.display))
     PanelCard {
         Label(stringResource(R.string.brightness), stringResource(R.string.brightness_desc))
@@ -499,7 +497,7 @@ private fun DisplayScreen(vm: MainViewModel, s: Status) {
         }
         HorizontalDivider(Modifier.padding(vertical = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
         SwitchRow(stringResource(R.string.sleep_static), stringResource(R.string.sleep_static_desc), sys.sleepStatic == true, s.root, vm::setSleepStatic)
-        val canStay = s.root || Device.canWriteSecure(ctx)
+        val canStay = s.root || vm.canWriteSecure()
         SwitchRow(
             stringResource(R.string.stay_awake),
             if (canStay || !s.loaded) stringResource(R.string.stay_awake_desc) else stringResource(R.string.stay_awake_adb),
@@ -524,7 +522,7 @@ private fun RebootDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 // ---------------------------------------------------------------- Tools
 
 @Composable
-private fun ToolsScreen(vm: MainViewModel) {
+private fun ToolsScreen(vm: ControlCenter) {
     val sys by vm.system.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
@@ -597,7 +595,7 @@ private fun savedLabel(k: SavedKey) = when (k) {
 }
 
 @Composable
-private fun savedValue(item: SavedItem, vm: MainViewModel): String {
+private fun savedValue(item: SavedItem, vm: ControlCenter): String {
     val v = item.value
     return when (item.key) {
         SavedKey.FAN -> when (v as FanMode) {
@@ -620,7 +618,7 @@ private fun savedValue(item: SavedItem, vm: MainViewModel): String {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SettingsScreen(vm: MainViewModel, onLanguageChanged: () -> Unit) {
+private fun SettingsScreen(vm: ControlCenter, onLanguageChanged: () -> Unit) {
     SectionTitle(stringResource(R.string.startup))
     PanelCard {
         val st by vm.status.collectAsStateWithLifecycle()
@@ -676,7 +674,7 @@ private fun SettingsScreen(vm: MainViewModel, onLanguageChanged: () -> Unit) {
         Text(stringResource(R.string.version_fmt, BuildConfig.VERSION_NAME), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.about_desc))
-        Device.mcuVersion?.let {
+        vm.mcuVersion?.let {
             Spacer(Modifier.height(8.dp))
             Text("${stringResource(R.string.mcu_fw)}: $it", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

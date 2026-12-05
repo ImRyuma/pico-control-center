@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot-dashboard.jpg" width="820" alt="Dashboard, as seen in the headset">
+  <img src="docs/screenshot-dashboard.png" width="820" alt="Dashboard">
 </p>
 
 One place to watch your headset and change the settings PICO OS hides or scatters: live system status,
@@ -19,13 +19,14 @@ that is restored at every boot. Root (Magisk) is optional: it unlocks the full f
 
 ## Screenshots
 
-Captured in the headset on a rooted PICO 4 Pro.
+Rendered from the app's Compose UI with sample values, at the size of the PICO app window
+(`./gradlew updateDebugScreenshotTest`, see `app/src/screenshotTest`).
 
 | Display & power | Tools |
 | --- | --- |
-| ![Display and power settings](docs/screenshot-display.jpg) | ![Tools and shortcuts](docs/screenshot-tools.jpg) |
+| ![Display and power settings](docs/screenshot-display.png) | ![Tools and shortcuts](docs/screenshot-tools.png) |
 | **Settings** | **Fan** |
-| ![Settings with the startup profile](docs/screenshot-settings.jpg) | ![Fan curve](docs/screenshot-fan.jpg) |
+| ![Settings with the startup profile](docs/screenshot-settings.png) | ![Fan curve](docs/screenshot-fan.png) |
 
 ## Features
 

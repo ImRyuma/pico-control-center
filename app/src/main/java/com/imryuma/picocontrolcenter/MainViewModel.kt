@@ -17,30 +17,37 @@ import com.imryuma.picocontrolcenter.core.SavedKey
 import com.imryuma.picocontrolcenter.core.Shell
 import com.imryuma.picocontrolcenter.core.Status
 import com.imryuma.picocontrolcenter.core.SystemValues
+import com.imryuma.picocontrolcenter.ui.ControlCenter
+import android.provider.Settings
+import android.widget.Toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import android.widget.Toast
 
-class MainViewModel(app: Application) : AndroidViewModel(app) {
+class MainViewModel(app: Application) : AndroidViewModel(app), ControlCenter {
     private val prefs = Prefs(app)
 
-    val status = MutableStateFlow(Status())
-    val system = MutableStateFlow(SystemValues())
+    override val status = MutableStateFlow(Status())
+    override val system = MutableStateFlow(SystemValues())
+    override val fan get() = FanService.state
+    override val mcuVersion get() = Device.mcuVersion
 
-    var fanMode by mutableStateOf(prefs.fanMode)
+    override fun canWriteSettings() = Settings.System.canWrite(getApplication())
+    override fun canWriteSecure() = Device.canWriteSecure(getApplication())
+
+    override var fanMode by mutableStateOf(prefs.fanMode)
         private set
-    var fanFixed by mutableIntStateOf(prefs.fanFixed)
+    override var fanFixed by mutableIntStateOf(prefs.fanFixed)
         private set
-    var fanCurve by mutableStateOf(prefs.fanCurve)
+    override var fanCurve by mutableStateOf(prefs.fanCurve)
         private set
-    var applyOnBoot by mutableStateOf(prefs.applyOnBoot)
+    override var applyOnBoot by mutableStateOf(prefs.applyOnBoot)
         private set
-    var saved by mutableStateOf(prefs.savedItems())
+    override var saved by mutableStateOf(prefs.savedItems())
         private set
-    var language by mutableStateOf(prefs.language)
+    override var language by mutableStateOf(prefs.language)
         private set
 
     /** True while the status poll loop should run (activity visible). */
@@ -77,18 +84,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         system.value = Device.readSystem(getApplication())
     }
 
-    fun retryRoot() = io {
-        Shell.reset()
-        Device.reset()
-        Device.init()
-        refreshSystem()
-        BootScript.sync(getApplication())
-        status.value = Device.readStatus(getApplication())
+    override fun retryRoot() {
+        io {
+            Shell.reset()
+            Device.reset()
+            Device.init()
+            refreshSystem()
+            BootScript.sync(getApplication())
+            status.value = Device.readStatus(getApplication())
+        }
     }
 
     // ---- Fan ----
 
-    fun selectFanMode(mode: FanMode) {
+    override fun selectFanMode(mode: FanMode) {
         fanMode = mode
         prefs.fanMode = mode
         saved = prefs.savedItems()
@@ -96,7 +105,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (mode == FanMode.AUTO) FanService.stop(ctx) else FanService.start(ctx)
     }
 
-    fun setFixed(value: Int, commit: Boolean) {
+    override fun setFixed(value: Int, commit: Boolean) {
         fanFixed = value
         if (commit) {
             prefs.fanFixed = value
@@ -105,7 +114,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun selectCurve(c: CurvePreset) {
+    override fun selectCurve(c: CurvePreset) {
         fanCurve = c
         prefs.fanCurve = c
         saved = prefs.savedItems()
@@ -114,77 +123,96 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Display & power ----
 
-    fun setBrightness(level: Int) = io {
-        prefs.brightness = level
-        Device.setBrightness(getApplication(), level)
+    override fun setBrightness(level: Int) {
+        io {
+            prefs.brightness = level
+            Device.setBrightness(getApplication(), level)
+        }
     }
 
-    fun setRefreshRate(hz: Int) = io {
-        prefs.refreshRate = hz
-        Device.setRefreshRate(hz)
-        refreshSystem()
+    override fun setRefreshRate(hz: Int) {
+        io {
+            prefs.refreshRate = hz
+            Device.setRefreshRate(hz)
+            refreshSystem()
+        }
     }
 
-    fun setSleepDelay(s: Int) = io {
-        prefs.sleepDelay = s
-        Device.setSleepDelay(s)
-        refreshSystem()
+    override fun setSleepDelay(s: Int) {
+        io {
+            prefs.sleepDelay = s
+            Device.setSleepDelay(s)
+            refreshSystem()
+        }
     }
 
-    fun setSleepStatic(on: Boolean) = io {
-        prefs.sleepStatic = on
-        Device.setSleepStatic(on)
-        refreshSystem()
+    override fun setSleepStatic(on: Boolean) {
+        io {
+            prefs.sleepStatic = on
+            Device.setSleepStatic(on)
+            refreshSystem()
+        }
     }
 
-    fun setStayAwake(on: Boolean) = io {
-        prefs.stayAwake = on
-        Device.setStayAwake(getApplication(), on)
-        refreshSystem()
+    override fun setStayAwake(on: Boolean) {
+        io {
+            prefs.stayAwake = on
+            Device.setStayAwake(getApplication(), on)
+            refreshSystem()
+        }
     }
 
-    fun setFpsOverlay(on: Boolean) = io {
-        prefs.fpsOverlay = on
-        Device.setFpsOverlay(on)
-        refreshSystem()
+    override fun setFpsOverlay(on: Boolean) {
+        io {
+            prefs.fpsOverlay = on
+            Device.setFpsOverlay(on)
+            refreshSystem()
+        }
     }
 
-    fun setStatusOverlay(on: Boolean) = io {
-        prefs.statusOverlay = on
-        Device.setStatusOverlay(on)
-        refreshSystem()
+    override fun setStatusOverlay(on: Boolean) {
+        io {
+            prefs.statusOverlay = on
+            Device.setStatusOverlay(on)
+            refreshSystem()
+        }
     }
 
     // ---- Tools & settings ----
 
-    fun launch(component: String) = viewModelScope.launch(Dispatchers.IO) {
-        if (!Device.openComponent(getApplication(), component)) {
-            withContext(Dispatchers.Main) {
-                Toast.makeText(getApplication(), R.string.unavailable, Toast.LENGTH_SHORT).show()
+    override fun launch(component: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!Device.openComponent(getApplication(), component)) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(getApplication(), R.string.unavailable, Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
-    fun reboot() = io { Device.reboot() }
 
-    fun updateApplyOnBoot(on: Boolean) {
+    override fun reboot() {
+        io { Device.reboot() }
+    }
+
+    override fun updateApplyOnBoot(on: Boolean) {
         applyOnBoot = on
         prefs.applyOnBoot = on
         io { BootScript.sync(getApplication()) }
     }
 
-    fun forget(key: SavedKey) {
+    override fun forget(key: SavedKey) {
         prefs.forget(key)
         if (key == SavedKey.FAN) selectFanMode(FanMode.AUTO)
         saved = prefs.savedItems()
     }
 
-    fun clearSaved() {
+    override fun clearSaved() {
         prefs.clearSaved()
         selectFanMode(FanMode.AUTO)
         saved = prefs.savedItems()
     }
 
-    fun updateLanguage(tag: String) {
+    override fun updateLanguage(tag: String) {
         language = tag
         prefs.language = tag
     }

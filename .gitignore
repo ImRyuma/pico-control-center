@@ -7,3 +7,6 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
+
+# Screenshot test references (README images live in docs/)
+app/src/screenshotTestDebug/
