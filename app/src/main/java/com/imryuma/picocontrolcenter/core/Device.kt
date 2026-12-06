@@ -179,6 +179,31 @@ object Device {
         Shell.run("$MCU setfantestmode 0 2>&1")
     }
 
+    private const val STOCK_FAN = "sys.pxrfanservice.state"
+
+    /**
+     * Pauses the stock pxrfanservice, which otherwise drops the MCU out of test mode every 10 s
+     * (the fan dips for a second or two each time). Root only; safe to call repeatedly.
+     * A root watchdog resumes the stock control if [pid] dies while the pause is active.
+     */
+    fun pauseStockFan(pid: Int): Boolean {
+        if (!Shell.hasRoot()) return false
+        val watchdog = "while [ -d /proc/$pid ] && [ \"\$(getprop $STOCK_FAN)\" = 0 ]; do sleep 5; done; " +
+            "if [ \"\$(getprop $STOCK_FAN)\" = 0 ]; then $MCU setfantestmode 0; setprop $STOCK_FAN 1; fi"
+        Shell.run(
+            "if [ \"\$(getprop $STOCK_FAN)\" != 0 ]; then setprop $STOCK_FAN 0; " +
+                "nohup sh -c '$watchdog' >/dev/null 2>&1 & fi; " +
+                "[ \"\$(getprop init.svc.pxrfanservice)\" = running ] && stop pxrfanservice; true"
+        )
+        return true
+    }
+
+    /** Hands the fan back to pxrfanservice if [pauseStockFan] paused it. */
+    fun resumeStockFan() {
+        if (!Shell.hasRoot()) return
+        Shell.run("[ \"\$(getprop $STOCK_FAN)\" = 0 ] && setprop $STOCK_FAN 1; true")
+    }
+
     // ---- Display ----
 
     /** MCU first; falls back to the Android brightness setting (needs "modify system settings"). */

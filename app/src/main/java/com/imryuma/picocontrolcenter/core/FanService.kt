@@ -28,7 +28,7 @@ data class FanRuntime(val running: Boolean = false, val target: Int? = null, val
 
 /**
  * Keeps the fan at the user's fixed speed or curve, with a thermal failsafe.
- * Stopping the service hands the fan back to the stock pxrfanservice.
+ * The stock pxrfanservice is paused while it runs; stopping the service hands the fan back to it.
  */
 class FanService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -117,8 +117,10 @@ class FanService : Service() {
                 else -> p.fanCurve.dutyAt(t ?: 70f)
             }
             val now = System.currentTimeMillis()
-            // The stock pxrfanservice drops the MCU out of test mode every 10-20 s: check the real duty
-            // every loop and re-apply as soon as it drifts. If this app dies, the stock control takes over.
+            // The stock pxrfanservice drops the MCU out of test mode every 10 s, so it is paused while we
+            // drive the fan (a root watchdog resumes it if this process dies). Without that pause, the real
+            // duty is still checked every loop and re-applied as soon as it drifts.
+            Device.pauseStockFan(android.os.Process.myPid())
             val actual = Device.fanDuty()
             val overridden = actual != null && last >= 0 && abs(actual - last) > 2
             // Re-apply periodically: the stock service resets the MCU on screen on/off.
@@ -162,7 +164,10 @@ class FanService : Service() {
         scope.cancel()
         state.value = FanRuntime()
         // Always hand the fan back to the stock controller when we stop.
-        Thread { Device.fanAuto() }.start()
+        Thread {
+            Device.fanAuto()
+            Device.resumeStockFan()
+        }.start()
         super.onDestroy()
     }
 

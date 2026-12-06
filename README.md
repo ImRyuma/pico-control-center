@@ -80,8 +80,9 @@ Prebuilt APKs are on the [Releases](https://github.com/ImRyuma/pico-control-cent
 
 - Hardware values come from the system thermal zones, `BatteryManager`, system properties and the display MCU
   client shipped with the firmware (`gd32ipdclient_test`).
-- Cooling uses the MCU "fan test mode". The stock `pxrfanservice` drops it every 10-20 s, so the service
-  checks the real duty every 2 s and re-applies it. If the app dies, the stock control takes over again.
+- Cooling uses the MCU "fan test mode". The stock `pxrfanservice` drops it every 10 s, so it is paused
+  (`sys.pxrfanservice.state=0`) while a fixed speed or a curve is active, and the speed stays constant.
+  Choosing Auto, stopping the service or a crash of the app (through a small root watchdog) resumes it.
 - Fixed speeds range from 20 % (the MCU minimum) to 100 %. Curves follow a smoothed CPU temperature, and the failsafe
   forces 100 % above 82 °C until the headset cools to 74 °C. Choosing Auto hands the fan back to the stock service.
 - Fan RPM comes from the MCU tachometer (about 4,000 RPM at 20 % to 15,200 RPM at 100 % on a PICO 4 Pro).
